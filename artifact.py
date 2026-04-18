@@ -1,3 +1,4 @@
+from __future__ import annotations
 from typing import Any
 
 class Artifact:
@@ -12,7 +13,7 @@ class Artifact:
 
     def with_content(self, content: Any) -> Artifact:
 
-        return Artifact(content, self.metadata)
+        return Artifact(content, {**self.metadata})
     
     def with_metadata(self, metadata: dict[str, Any]) -> Artifact:
 
