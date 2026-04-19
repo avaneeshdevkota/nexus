@@ -1,3 +1,5 @@
+import csv
+import json
 import sqlite3
 import pytest
 import respx
@@ -14,6 +16,8 @@ from steps.json_to_rows import JSONToRows
 from steps.cast_types import CastTypes
 from sinks.sqlite.sqlite_config import SQLiteSinkConfig
 from sinks.sqlite.sqlite_sink import SQLiteSink
+from sinks.file.file_config import FileSinkConfig
+from sinks.file.file_sink import FileSink
 
 CSV_BYTES = b"name,age\nAlice,30\nBob,25\nCarol,35\n"
 CSV_URL = "https://example.com/data.csv"
@@ -236,3 +240,84 @@ class TestFullPipelineIntegration:
         assert len(rows) == 150
         species = {row[4] for row in rows}
         assert species == {"setosa", "versicolor", "virginica"}
+
+
+class TestFileSinkPipeline:
+
+    @respx.mock
+    def test_http_csv_to_file_csv(self, tmp_path):
+        respx.get(CSV_URL).mock(return_value=Response(200, content=CSV_BYTES))
+        out_path = str(tmp_path / "out.csv")
+
+        Pipeline(
+            source=HTTPSource(HTTPSourceConfig(url=CSV_URL)),
+            steps=[BytesToCSV()],
+            sink=FileSink(FileSinkConfig(file_path=out_path, format="csv")),
+        ).run()
+
+        with open(out_path) as f:
+            rows = list(csv.DictReader(f))
+        assert len(rows) == 3
+        assert {"name": "Alice", "age": "30"} in rows
+        assert {"name": "Bob", "age": "25"} in rows
+        assert {"name": "Carol", "age": "35"} in rows
+
+    @respx.mock
+    def test_http_csv_to_file_json(self, tmp_path):
+        respx.get(CSV_URL).mock(return_value=Response(200, content=CSV_BYTES))
+        out_path = str(tmp_path / "out.json")
+
+        Pipeline(
+            source=HTTPSource(HTTPSourceConfig(url=CSV_URL)),
+            steps=[BytesToCSV()],
+            sink=FileSink(FileSinkConfig(file_path=out_path, format="json")),
+        ).run()
+
+        with open(out_path) as f:
+            rows = json.load(f)
+        assert len(rows) == 3
+        assert {"name": "Alice", "age": "30"} in rows
+
+    @respx.mock
+    def test_http_csv_with_cast_to_file(self, tmp_path):
+        respx.get(CSV_URL).mock(return_value=Response(200, content=CSV_BYTES))
+        out_path = str(tmp_path / "out.json")
+
+        Pipeline(
+            source=HTTPSource(HTTPSourceConfig(url=CSV_URL)),
+            steps=[BytesToCSV(), CastTypes({"age": int})],
+            sink=FileSink(FileSinkConfig(file_path=out_path, format="json")),
+        ).run()
+
+        with open(out_path) as f:
+            rows = json.load(f)
+        assert rows[0]["age"] == 30
+        assert isinstance(rows[0]["age"], int)
+
+    @respx.mock
+    def test_empty_response_writes_no_file(self, tmp_path):
+        respx.get(CSV_URL).mock(return_value=Response(200, content=b"name,age\n"))
+        out_path = str(tmp_path / "out.csv")
+
+        Pipeline(
+            source=HTTPSource(HTTPSourceConfig(url=CSV_URL)),
+            steps=[BytesToCSV()],
+            sink=FileSink(FileSinkConfig(file_path=out_path, format="csv")),
+        ).run()
+
+        assert not (tmp_path / "out.csv").exists()
+
+    def test_file_source_csv_to_file_csv(self, tmp_path):
+        csv_file = tmp_path / "input.csv"
+        csv_file.write_bytes(b"name,age\nAlice,30\nBob,25\n")
+        out_path = str(tmp_path / "out.csv")
+
+        Pipeline(
+            source=FileSource(FileSourceConfig(file_path=str(csv_file))),
+            steps=[BytesToCSV()],
+            sink=FileSink(FileSinkConfig(file_path=out_path, format="csv")),
+        ).run()
+
+        with open(out_path) as f:
+            rows = list(csv.DictReader(f))
+        assert rows == [{"name": "Alice", "age": "30"}, {"name": "Bob", "age": "25"}]

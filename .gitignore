@@ -1,9 +1,11 @@
 CLAUDE.md
-pyrightconfig.json
 
 .venv/
 __pycache__/
-*.pyc
 .coverage
 .pytest_cache/
+
 *.db
+*.csv
+*.pyc
+*.json
