@@ -5,11 +5,13 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "boto3>=1.42.91",
     "httpx>=0.28.1",
 ]
 
 [dependency-groups]
 dev = [
+    "moto>=5.1.22",
     "pytest>=9.0.3",
     "pytest-cov>=7.1.0",
     "respx>=0.23.1",

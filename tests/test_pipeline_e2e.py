@@ -2,14 +2,18 @@ import csv
 import json
 import sqlite3
 import pytest
+import boto3
 import respx
 from httpx import Response
+from moto import mock_aws
 
 from pipeline import Pipeline
 from sources.http.http_config import HTTPSourceConfig
 from sources.http.http_source import HTTPSource
 from sources.file.file_config import FileSourceConfig
 from sources.file.file_source import FileSource
+from sources.s3.s3_config import S3SourceConfig
+from sources.s3.s3_source import S3Source
 from steps.bytes_to_csv import BytesToCSV
 from steps.bytes_to_json import BytesToJSON
 from steps.json_to_rows import JSONToRows
@@ -20,6 +24,15 @@ from sinks.file.file_config import FileSinkConfig
 from sinks.file.file_sink import FileSink
 
 CSV_BYTES = b"name,age\nAlice,30\nBob,25\nCarol,35\n"
+AWS_CREDS = {"aws_access_key_id": "testing", "aws_secret_access_key": "testing", "region_name": "us-east-1"}
+
+
+@pytest.fixture
+def s3_bucket():
+    with mock_aws():
+        client = boto3.client("s3", **AWS_CREDS)
+        client.create_bucket(Bucket="test-bucket")
+        yield client
 CSV_URL = "https://example.com/data.csv"
 
 def fetch_rows(db_path: str, table_name: str) -> list[tuple]:
@@ -241,6 +254,36 @@ class TestFullPipelineIntegration:
         species = {row[4] for row in rows}
         assert species == {"setosa", "versicolor", "virginica"}
 
+    def test_noaa_s3_to_sqlite(self, tmp_path):
+        db_path = str(tmp_path / "noaa.db")
+
+        Pipeline(
+            source=S3Source(S3SourceConfig(
+                bucket="noaa-ghcn-pds",
+                key="csv/by_station/ACW00011604.csv",
+                region_name="us-east-1",
+            )),
+            steps=[BytesToCSV()],
+            sink=SQLiteSink(SQLiteSinkConfig(
+                db_path=db_path,
+                table_name="observations",
+                schema={
+                    "ID": "TEXT",
+                    "DATE": "TEXT",
+                    "ELEMENT": "TEXT",
+                    "DATA_VALUE": "TEXT",
+                    "M_FLAG": "TEXT",
+                    "Q_FLAG": "TEXT",
+                    "S_FLAG": "TEXT",
+                    "OBS_TIME": "TEXT",
+                },
+            )),
+        ).run()
+
+        rows = fetch_rows(db_path, "observations")
+        assert len(rows) > 0
+        assert all(row[0] == "ACW00011604" for row in rows)
+
 
 class TestFileSinkPipeline:
 
@@ -321,3 +364,71 @@ class TestFileSinkPipeline:
         with open(out_path) as f:
             rows = list(csv.DictReader(f))
         assert rows == [{"name": "Alice", "age": "30"}, {"name": "Bob", "age": "25"}]
+
+
+class TestS3SourcePipeline:
+
+    def test_s3_csv_to_sqlite(self, s3_bucket, tmp_path):
+        s3_bucket.put_object(Bucket="test-bucket", Key="people.csv", Body=CSV_BYTES)
+        db_path = str(tmp_path / "people.db")
+
+        Pipeline(
+            source=S3Source(S3SourceConfig(bucket="test-bucket", key="people.csv", **AWS_CREDS)),
+            steps=[BytesToCSV()],
+            sink=SQLiteSink(SQLiteSinkConfig(
+                db_path=db_path,
+                table_name="people",
+                schema={"name": "TEXT", "age": "TEXT"},
+            )),
+        ).run()
+
+        rows = fetch_rows(db_path, "people")
+        assert len(rows) == 3
+        assert ("Alice", "30") in rows
+        assert ("Bob", "25") in rows
+        assert ("Carol", "35") in rows
+
+    def test_s3_csv_to_file(self, s3_bucket, tmp_path):
+        s3_bucket.put_object(Bucket="test-bucket", Key="people.csv", Body=CSV_BYTES)
+        out_path = str(tmp_path / "out.csv")
+
+        Pipeline(
+            source=S3Source(S3SourceConfig(bucket="test-bucket", key="people.csv", **AWS_CREDS)),
+            steps=[BytesToCSV()],
+            sink=FileSink(FileSinkConfig(file_path=out_path, format="csv")),
+        ).run()
+
+        with open(out_path) as f:
+            rows = list(csv.DictReader(f))
+        assert len(rows) == 3
+        assert {"name": "Alice", "age": "30"} in rows
+
+    def test_s3_csv_with_cast_to_sqlite(self, s3_bucket, tmp_path):
+        s3_bucket.put_object(Bucket="test-bucket", Key="people.csv", Body=CSV_BYTES)
+        db_path = str(tmp_path / "people.db")
+
+        Pipeline(
+            source=S3Source(S3SourceConfig(bucket="test-bucket", key="people.csv", **AWS_CREDS)),
+            steps=[BytesToCSV(), CastTypes({"age": int})],
+            sink=SQLiteSink(SQLiteSinkConfig(
+                db_path=db_path,
+                table_name="people",
+                schema={"name": "TEXT", "age": "INTEGER"},
+            )),
+        ).run()
+
+        rows = fetch_rows(db_path, "people")
+        assert ("Alice", 30) in rows
+
+    def test_s3_missing_key_propagates(self, s3_bucket, tmp_path):
+        from botocore.exceptions import ClientError
+        with pytest.raises(ClientError):
+            Pipeline(
+                source=S3Source(S3SourceConfig(bucket="test-bucket", key="missing.csv", **AWS_CREDS)),
+                steps=[BytesToCSV()],
+                sink=SQLiteSink(SQLiteSinkConfig(
+                    db_path=str(tmp_path / "out.db"),
+                    table_name="people",
+                    schema={"name": "TEXT"},
+                )),
+            ).run()
