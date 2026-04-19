@@ -11,6 +11,7 @@ from sources.file.file_source import FileSource
 from steps.bytes_to_csv import BytesToCSV
 from steps.bytes_to_json import BytesToJSON
 from steps.json_to_rows import JSONToRows
+from steps.cast_types import CastTypes
 from sinks.sqlite.sqlite_config import SQLiteSinkConfig
 from sinks.sqlite.sqlite_sink import SQLiteSink
 
