@@ -137,6 +137,77 @@ class TestFileSourcePipeline:
             ).run()
 
 
+class TestGlobSourcePipeline:
+
+    def test_multiple_csv_files_to_sqlite(self, tmp_path):
+        from sources.file.glob_config import GlobSourceConfig
+        from sources.file.glob_source import GlobSource
+
+        (tmp_path / "a.csv").write_bytes(b"name,age\nAlice,30\nBob,25\n")
+        (tmp_path / "b.csv").write_bytes(b"name,age\nCarol,35\nDave,28\n")
+        db_path = str(tmp_path / "people.db")
+
+        Pipeline(
+            source=GlobSource(GlobSourceConfig(directory=str(tmp_path), pattern="*.csv")),
+            steps=[BytesToCSV()],
+            sink=SQLiteSink(SQLiteSinkConfig(
+                db_path=db_path,
+                table_name="people",
+                schema={"name": "TEXT", "age": "TEXT"},
+            )),
+        ).run()
+
+        rows = fetch_rows(db_path, "people")
+        assert len(rows) == 4
+        assert ("Alice", "30") in rows
+        assert ("Bob", "25") in rows
+        assert ("Carol", "35") in rows
+        assert ("Dave", "28") in rows
+
+    def test_recursive_glob_csv_to_sqlite(self, tmp_path):
+        from sources.file.glob_config import GlobSourceConfig
+        from sources.file.glob_source import GlobSource
+
+        subdir = tmp_path / "sub"
+        subdir.mkdir()
+        (tmp_path / "root.csv").write_bytes(b"name,age\nAlice,30\n")
+        (subdir / "nested.csv").write_bytes(b"name,age\nBob,25\n")
+        db_path = str(tmp_path / "people.db")
+
+        Pipeline(
+            source=GlobSource(GlobSourceConfig(directory=str(tmp_path), pattern="**/*.csv")),
+            steps=[BytesToCSV()],
+            sink=SQLiteSink(SQLiteSinkConfig(
+                db_path=db_path,
+                table_name="people",
+                schema={"name": "TEXT", "age": "TEXT"},
+            )),
+        ).run()
+
+        rows = fetch_rows(db_path, "people")
+        assert len(rows) == 2
+        assert ("Alice", "30") in rows
+        assert ("Bob", "25") in rows
+
+    def test_empty_directory_produces_no_rows(self, tmp_path):
+        from sources.file.glob_config import GlobSourceConfig
+        from sources.file.glob_source import GlobSource
+
+        db_path = str(tmp_path / "empty.db")
+
+        Pipeline(
+            source=GlobSource(GlobSourceConfig(directory=str(tmp_path), pattern="*.csv")),
+            steps=[BytesToCSV()],
+            sink=SQLiteSink(SQLiteSinkConfig(
+                db_path=db_path,
+                table_name="people",
+                schema={"name": "TEXT", "age": "TEXT"},
+            )),
+        ).run()
+
+        assert fetch_rows(db_path, "people") == []
+
+
 @pytest.mark.integration
 class TestFullPipelineIntegration:
 
