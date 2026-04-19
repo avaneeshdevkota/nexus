@@ -14,12 +14,18 @@ class HTTPSource(Source):
 
     def produce(self) -> Iterator[Artifact]:
 
+        headers = self.config.headers or {}
+        params = self.config.params or {}
         response = None
 
         while True:
 
-            params = self.config.pagination.get_params(response) if self.config.pagination else {}
-            response = httpx.get(self.config.url, params = params)
+            pagination_params = self.config.pagination.get_params(response) if self.config.pagination else {}
+            response = httpx.get(
+                self.config.url, 
+                headers = headers, 
+                params = {**params, **pagination_params}
+            )
             response.raise_for_status()
 
             pagination = self.config.pagination

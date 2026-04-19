@@ -15,4 +15,6 @@ class PaginationConfig:
 class HTTPSourceConfig:
 
     url: str
+    headers: dict[str, str] | None = None
+    params: dict[str, Any] | None = None
     pagination: PaginationConfig | None = None

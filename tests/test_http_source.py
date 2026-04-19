@@ -80,6 +80,102 @@ class TestHTTPSourceProduce:
         with pytest.raises(httpx.ConnectError):
             list(HTTPSource(HTTPSourceConfig(url=TEST_URL)).produce())
 
+class TestHTTPSourceConfigHeadersAndParams:
+
+    def test_stores_headers(self):
+        config = HTTPSourceConfig(url=TEST_URL, headers={"Authorization": "Bearer token"})
+        assert config.headers == {"Authorization": "Bearer token"}
+
+    def test_headers_default_to_none(self):
+        config = HTTPSourceConfig(url=TEST_URL)
+        assert config.headers is None
+
+    def test_stores_params(self):
+        config = HTTPSourceConfig(url=TEST_URL, params={"limit": "10"})
+        assert config.params == {"limit": "10"}
+
+    def test_params_default_to_none(self):
+        config = HTTPSourceConfig(url=TEST_URL)
+        assert config.params is None
+
+    @respx.mock
+    def test_headers_are_sent_with_request(self):
+        sent_headers = {}
+
+        def mock_handler(request):
+            sent_headers.update(dict(request.headers))
+            return Response(200, content=b"data")
+
+        respx.get(TEST_URL).mock(side_effect=mock_handler)
+        list(HTTPSource(HTTPSourceConfig(
+            url=TEST_URL,
+            headers={"Authorization": "Bearer secret"},
+        )).produce())
+
+        assert sent_headers["authorization"] == "Bearer secret"
+
+    @respx.mock
+    def test_params_are_sent_with_request(self):
+        sent_params = {}
+
+        def mock_handler(request):
+            sent_params.update(dict(request.url.params))
+            return Response(200, content=b"data")
+
+        respx.get(TEST_URL).mock(side_effect=mock_handler)
+        list(HTTPSource(HTTPSourceConfig(
+            url=TEST_URL,
+            params={"format": "json", "limit": "10"},
+        )).produce())
+
+        assert sent_params["format"] == "json"
+        assert sent_params["limit"] == "10"
+
+    @respx.mock
+    def test_base_params_and_pagination_params_are_merged(self):
+        sent_params = {}
+
+        def mock_handler(request):
+            sent_params.update(dict(request.url.params))
+            return Response(200, content=b"data")
+
+        respx.get(TEST_URL).mock(side_effect=mock_handler)
+
+        from sources.http.http_config import PaginationConfig
+        list(HTTPSource(HTTPSourceConfig(
+            url=TEST_URL,
+            params={"format": "json"},
+            pagination=PaginationConfig(
+                get_params=lambda r: {"page": 1},
+                has_more=lambda r: False,
+            ),
+        )).produce())
+
+        assert sent_params["format"] == "json"
+        assert sent_params["page"] == "1"
+
+    @respx.mock
+    def test_pagination_params_take_precedence_over_base_params(self):
+        sent_params = {}
+
+        def mock_handler(request):
+            sent_params.update(dict(request.url.params))
+            return Response(200, content=b"data")
+
+        respx.get(TEST_URL).mock(side_effect=mock_handler)
+
+        from sources.http.http_config import PaginationConfig
+        list(HTTPSource(HTTPSourceConfig(
+            url=TEST_URL,
+            params={"page": "0"},
+            pagination=PaginationConfig(
+                get_params=lambda r: {"page": "99"},
+                has_more=lambda r: False,
+            ),
+        )).produce())
+
+        assert sent_params["page"] == "99"
+
 class TestHTTPSourceConfigPagination:
 
     def test_stores_pagination_config(self):
@@ -94,7 +190,6 @@ class TestHTTPSourceConfigPagination:
     def test_pagination_defaults_to_none(self):
         config = HTTPSourceConfig(url=TEST_URL)
         assert config.pagination is None
-
 
 class TestHTTPSourcePagination:
 
@@ -336,7 +431,6 @@ class TestHTTPSourcePagination:
 
         assert len(artifacts) == 1
         assert artifacts[0].content == b'[{"id":1}]'
-
 
 @pytest.mark.integration
 class TestHTTPSourceIntegration:
