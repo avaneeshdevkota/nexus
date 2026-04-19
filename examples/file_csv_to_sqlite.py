@@ -1,4 +1,4 @@
-from pipeline import Pipeline
+from pipelines.pipeline import Pipeline
 from sources.file.file_config import FileSourceConfig
 from sources.file.file_source import FileSource
 from steps.bytes_to_csv import BytesToCSV

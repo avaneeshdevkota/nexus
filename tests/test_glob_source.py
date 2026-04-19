@@ -77,7 +77,7 @@ class TestGlobSourceEndToEnd:
 
     def test_multiple_csv_files_to_sqlite(self, tmp_path):
         import sqlite3
-        from pipeline import Pipeline
+        from pipelines.pipeline import Pipeline
         from steps.bytes_to_csv import BytesToCSV
         from sinks.sqlite.sqlite_config import SQLiteSinkConfig
         from sinks.sqlite.sqlite_sink import SQLiteSink

@@ -1,4 +1,4 @@
-from pipeline import Pipeline
+from pipelines.pipeline import Pipeline
 from sources.s3.s3_config import S3SourceConfig
 from sources.s3.s3_source import S3Source
 from steps.bytes_to_csv import BytesToCSV

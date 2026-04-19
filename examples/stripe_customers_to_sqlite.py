@@ -1,5 +1,5 @@
 import os
-from pipeline import Pipeline
+from pipelines.pipeline import Pipeline
 from sources.stripe.stripe_config import StripeSourceConfig
 from sources.stripe.stripe_source import StripeSource
 from steps.select_columns import SelectColumns

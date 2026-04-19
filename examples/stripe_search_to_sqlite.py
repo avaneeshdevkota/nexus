@@ -1,5 +1,5 @@
 import os
-from pipeline import Pipeline
+from pipelines.pipeline import Pipeline
 from sources.stripe.stripe_search_config import StripeSearchSourceConfig
 from sources.stripe.stripe_search_source import StripeSearchSource
 from steps.select_columns import SelectColumns

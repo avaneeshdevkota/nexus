@@ -1,4 +1,4 @@
-from pipeline import Pipeline
+from pipelines.pipeline import Pipeline
 from sources.http.http_config import HTTPSourceConfig
 from sources.http.http_source import HTTPSource
 from steps.bytes_to_csv import BytesToCSV

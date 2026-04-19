@@ -1,4 +1,4 @@
-from pipeline import Pipeline
+from pipelines.pipeline import Pipeline
 from sources.google_sheets.google_sheets_config import GoogleSheetsSourceConfig
 from sources.google_sheets.google_sheets_source import GoogleSheetsSource
 from steps.cast_types import CastTypes

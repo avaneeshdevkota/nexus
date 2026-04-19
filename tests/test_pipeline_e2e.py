@@ -7,7 +7,7 @@ import respx
 from httpx import Response
 from moto import mock_aws
 
-from pipeline import Pipeline
+from pipelines.pipeline import Pipeline
 from sources.http.http_config import HTTPSourceConfig
 from sources.http.http_source import HTTPSource
 from sources.file.file_config import FileSourceConfig

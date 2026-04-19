@@ -1,4 +1,4 @@
-from pipeline import Pipeline
+from pipelines.pipeline import Pipeline
 from sources.file.glob_config import GlobSourceConfig
 from sources.file.glob_source import GlobSource
 from steps.bytes_to_csv import BytesToCSV

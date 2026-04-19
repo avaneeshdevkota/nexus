@@ -4,7 +4,7 @@ from artifact import Artifact
 from sources.base import Source
 from steps.base import Step
 from sinks.base import Sink
-from pipeline import Pipeline
+from pipelines.pipeline import Pipeline
 
 class ListSource(Source):
     def __init__(self, contents: list):
