@@ -18,7 +18,7 @@ uv sync
 
 > **Note:** Nexus uses a flat layout. Set `PYTHONPATH=.` when running scripts outside of `pytest`:
 > ```bash
-> PYTHONPATH=. uv run python examples/google_sheets_to_sqlite.py
+> PYTHONPATH=. uv run python examples/stripe_customers_to_sqlite.py
 > ```
 > Tests set this automatically via `pyproject.toml`.
 
@@ -27,7 +27,7 @@ uv sync
 Fetch a CSV over HTTP and load it into SQLite:
 
 ```python
-from pipeline import Pipeline
+from pipelines.pipeline import Pipeline
 from sources.http.http_config import HTTPSourceConfig
 from sources.http.http_source import HTTPSource
 from steps.bytes_to_csv import BytesToCSV
@@ -54,7 +54,11 @@ Pipeline(
 | `GlobSource` | Read multiple local files matching a glob pattern |
 | `S3Source` | Fetch a single object from S3 (authenticated or anonymous) |
 | `S3GlobSource` | Fetch multiple S3 objects matching a prefix and pattern |
-| `GoogleSheetsSource` | Read a Google Sheet (service account or public/unauthenticated) |
+| `GoogleSheetsSource` | Read a Google Sheet (service account or public) |
+| `StripeSource` | List any Stripe resource (customers, payouts, etc.) |
+| `StripeSearchSource` | Search Stripe resources using Stripe's search API |
+| `PostgresSource` | Query a Postgres database with raw SQL |
+| `MySQLSource` | Query a MySQL database with raw SQL |
 
 ### HTTPSource with pagination
 
@@ -80,29 +84,56 @@ S3Source(S3SourceConfig(
     bucket="noaa-ghcn-pds",
     key="csv/by_station/ACW00011604.csv",
     region_name="us-east-1",
-    # no credentials = anonymous access
 ))
 ```
 
-### GoogleSheetsSource (public sheet)
+### StripeSource
 
 ```python
-from sources.google_sheets.google_sheets_config import GoogleSheetsSourceConfig
-from sources.google_sheets.google_sheets_source import GoogleSheetsSource
+from sources.stripe.stripe_config import StripeSourceConfig
+from sources.stripe.stripe_source import StripeSource
 
-GoogleSheetsSource(GoogleSheetsSourceConfig(
-    spreadsheet_id="1k94ZVVl6sdj0AXfK9MQOuQ4rOhd1PULqpAu2_kr9MAU",
-    # no credentials_path = unauthenticated CSV export
+StripeSource(StripeSourceConfig(
+    api_key=os.environ["STRIPE_API_KEY"],
+    resource="Customer",
 ))
 ```
 
-### GoogleSheetsSource (private sheet via service account)
+### StripeSearchSource
 
 ```python
-GoogleSheetsSource(GoogleSheetsSourceConfig(
-    spreadsheet_id="your-spreadsheet-id",
-    credentials_path="service_account.json",
-    worksheet="Sheet1",
+from sources.stripe.stripe_search_config import StripeSearchSourceConfig
+from sources.stripe.stripe_search_source import StripeSearchSource
+
+StripeSearchSource(StripeSearchSourceConfig(
+    api_key=os.environ["STRIPE_API_KEY"],
+    resource="Customer",
+    query=["email:'alice@example.com'", "name:'Alice'"],
+    operator="AND",
+))
+```
+
+### PostgresSource
+
+```python
+from sources.postgres.postgres_config import PostgresSourceConfig
+from sources.postgres.postgres_source import PostgresSource
+
+PostgresSource(PostgresSourceConfig(
+    connection_string=os.environ["POSTGRES_CONNECTION_STRING"],
+    query="SELECT * FROM transactions WHERE status = 'completed'",
+))
+```
+
+### MySQLSource
+
+```python
+from sources.mysql.mysql_config import MySQLSourceConfig
+from sources.mysql.mysql_source import MySQLSource
+
+MySQLSource(MySQLSourceConfig(
+    connection_string=os.environ["MYSQL_CONNECTION_STRING"],
+    query="SELECT * FROM orders WHERE created_at > '2024-01-01'",
 ))
 ```
 
@@ -116,16 +147,27 @@ GoogleSheetsSource(GoogleSheetsSourceConfig(
 | `CastTypes` | Coerce column values to Python types (`int`, `float`, `str`, …) |
 | `FilterRows` | Drop rows that don't match a predicate |
 | `SelectColumns` | Keep only specified columns |
+| `RenameColumns` | Rename columns via a mapping |
+| `AddColumn` | Derive a new column from existing ones via a callable |
 
-### Example: filter + select + cast
+### Example: filter + select + cast + rename
 
 ```python
 steps = [
     BytesToCSV(),
-    FilterRows(lambda row: row["ELEMENT"] == "TMAX"),
-    SelectColumns(["ID", "DATE", "DATA_VALUE"]),
-    CastTypes({"DATA_VALUE": int}),
+    FilterRows(lambda row: row["status"] == "completed"),
+    SelectColumns(["id", "amount", "created_at"]),
+    CastTypes({"amount": float}),
+    RenameColumns({"created_at": "date"}),
 ]
+```
+
+### AddColumn
+
+```python
+from steps.add_column import AddColumn
+
+AddColumn("total", lambda row: row["price"] * row["quantity"])
 ```
 
 ## Sinks
@@ -134,6 +176,34 @@ steps = [
 |---|---|
 | `SQLiteSink` | Write rows into a SQLite table |
 | `FileSink` | Write rows to a local CSV or JSON file |
+
+## Incremental loading
+
+`StatefulPipeline` runs a pipeline incrementally — it remembers where it left off between runs and only fetches new data.
+
+```python
+from pipelines.stateful_pipeline import StatefulPipeline
+
+StatefulPipeline(
+    build_pipeline=lambda since: Pipeline(
+        source=StripeSource(StripeSourceConfig(
+            api_key=os.environ["STRIPE_API_KEY"],
+            resource="Customer",
+            params={"created[gt]": since} if since else {},
+        )),
+        steps=[SelectColumns(["id", "email", "name", "created"])],
+        sink=sink,
+    ),
+    get_state=lambda: store.get("stripe_customers"),
+    save_state=lambda value: store.set("stripe_customers", value),
+    advance_state=lambda: max_created_from_db(),
+).run()
+```
+
+- `build_pipeline` — builds the pipeline given the current checkpoint
+- `get_state` — returns the last saved checkpoint
+- `save_state` — persists the new checkpoint after a run
+- `advance_state` — derives the new checkpoint (called after the pipeline runs)
 
 ## Running tests
 
@@ -154,7 +224,11 @@ See the [`examples/`](examples/) directory for end-to-end pipelines:
 - `glob_csv_to_sqlite.py` — multiple local files → SQLite
 - `s3_csv_to_sqlite.py` — S3 object → SQLite
 - `s3_glob_csv_to_sqlite.py` — multiple S3 objects → SQLite
-- `s3_filter_select_to_sqlite.py` — S3 → filter → select columns → SQLite
+- `s3_filter_select_to_sqlite.py` — S3 → filter → select → SQLite
 - `google_sheets_to_sqlite.py` — public Google Sheet → SQLite
 - `github_paginated.py` — paginated GitHub API → SQLite
-- `iris_to_sqlite.py` — iris dataset → SQLite
+- `stripe_customers_to_sqlite.py` — Stripe customers → SQLite
+- `stripe_payouts_to_sqlite.py` — Stripe payouts → SQLite
+- `stripe_search_to_sqlite.py` — Stripe search → SQLite
+- `stripe_customers_incremental.py` — incremental Stripe sync with StatefulPipeline
+- `postgres_transactions_to_sqlite.py` — Postgres → SQLite
