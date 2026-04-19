@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+
 from sources.base import Source
 from steps.base import Step
 from sinks.base import Sink
@@ -5,10 +7,10 @@ from sinks.base import Sink
 class Pipeline:
 
     source: Source
-    steps: list[Step]
+    steps: Sequence[Step]
     sink: Sink
 
-    def __init__(self, source: Source, steps: list[Step], sink: Sink) -> None:
+    def __init__(self, source: Source, steps: Sequence[Step], sink: Sink) -> None:
 
         self.source = source
         self.steps = steps
