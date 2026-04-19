@@ -6,7 +6,11 @@ from httpx import Response
 from pipeline import Pipeline
 from sources.http.http_config import HTTPSourceConfig
 from sources.http.http_source import HTTPSource
+from sources.file.file_config import FileSourceConfig
+from sources.file.file_source import FileSource
 from steps.bytes_to_csv import BytesToCSV
+from steps.bytes_to_json import BytesToJSON
+from steps.json_to_rows import JSONToRows
 from sinks.sqlite.sqlite_config import SQLiteSinkConfig
 from sinks.sqlite.sqlite_sink import SQLiteSink
 
@@ -77,6 +81,61 @@ class TestFullPipeline:
                     schema={"name": "TEXT", "age": "TEXT"},
                 )),
             ).run()
+
+class TestFileSourcePipeline:
+
+    def test_file_csv_to_sqlite(self, tmp_path):
+        csv_file = tmp_path / "people.csv"
+        csv_file.write_bytes(b"name,age\nAlice,30\nBob,25\n")
+        db_path = str(tmp_path / "people.db")
+
+        Pipeline(
+            source=FileSource(FileSourceConfig(file_path=str(csv_file))),
+            steps=[BytesToCSV()],
+            sink=SQLiteSink(SQLiteSinkConfig(
+                db_path=db_path,
+                table_name="people",
+                schema={"name": "TEXT", "age": "TEXT"},
+            )),
+        ).run()
+
+        rows = fetch_rows(db_path, "people")
+        assert len(rows) == 2
+        assert ("Alice", "30") in rows
+        assert ("Bob", "25") in rows
+
+    def test_file_json_to_sqlite(self, tmp_path):
+        import json
+        json_file = tmp_path / "posts.json"
+        json_file.write_bytes(json.dumps([{"id": 1, "title": "Hello"}, {"id": 2, "title": "World"}]).encode())
+        db_path = str(tmp_path / "posts.db")
+
+        Pipeline(
+            source=FileSource(FileSourceConfig(file_path=str(json_file))),
+            steps=[BytesToJSON(), JSONToRows(column="posts")],
+            sink=SQLiteSink(SQLiteSinkConfig(
+                db_path=db_path,
+                table_name="posts",
+                schema={"posts": "TEXT"},
+            )),
+        ).run()
+
+        rows = fetch_rows(db_path, "posts")
+        assert len(rows) == 1
+        assert json.loads(rows[0][0]) == [{"id": 1, "title": "Hello"}, {"id": 2, "title": "World"}]
+
+    def test_file_not_found_propagates(self, tmp_path):
+        with pytest.raises(FileNotFoundError):
+            Pipeline(
+                source=FileSource(FileSourceConfig(file_path=str(tmp_path / "missing.csv"))),
+                steps=[BytesToCSV()],
+                sink=SQLiteSink(SQLiteSinkConfig(
+                    db_path=str(tmp_path / "out.db"),
+                    table_name="people",
+                    schema={"name": "TEXT"},
+                )),
+            ).run()
+
 
 @pytest.mark.integration
 class TestFullPipelineIntegration:
