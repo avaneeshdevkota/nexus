@@ -16,6 +16,8 @@ from sources.s3.s3_config import S3SourceConfig
 from sources.s3.s3_source import S3Source
 from sources.s3.s3_glob_config import S3GlobSourceConfig
 from sources.s3.s3_glob_source import S3GlobSource
+from sources.stripe.stripe_config import StripeSourceConfig
+from sources.stripe.stripe_source import StripeSource
 from steps.bytes_to_csv import BytesToCSV
 from steps.bytes_to_json import BytesToJSON
 from steps.json_to_rows import JSONToRows
@@ -522,3 +524,89 @@ class TestS3GlobSourcePipeline:
 
         rows = fetch_rows(db_path, "observations")
         assert len(rows) > 0
+
+
+class TestStripeSourcePipeline:
+
+    def _make_mock_client(self, objects: list[dict], resource_attr: str = "customers"):
+        from unittest.mock import MagicMock
+        stripe_objects = []
+        for o in objects:
+            obj = MagicMock()
+            obj.to_dict.return_value = o
+            stripe_objects.append(obj)
+
+        list_result = MagicMock()
+        list_result.auto_paging_iter.return_value = iter(stripe_objects)
+        resource = MagicMock()
+        resource.list.return_value = list_result
+        v1 = MagicMock()
+        setattr(v1, resource_attr, resource)
+        client = MagicMock()
+        client.v1 = v1
+        return client
+
+    def test_stripe_customers_to_sqlite(self, tmp_path):
+        from unittest.mock import patch
+        customers = [
+            {"id": "cus_1", "email": "alice@example.com", "name": "Alice", "created": 1700000000},
+            {"id": "cus_2", "email": "bob@example.com", "name": "Bob", "created": 1700000001},
+        ]
+        db_path = str(tmp_path / "customers.db")
+
+        with patch("sources.stripe.stripe_source.stripe.StripeClient") as mock_cls:
+            mock_cls.return_value = self._make_mock_client(customers)
+            Pipeline(
+                source=StripeSource(StripeSourceConfig(api_key="sk_test_fake", resource="Customer")),
+                steps=[],
+                sink=SQLiteSink(SQLiteSinkConfig(
+                    db_path=db_path,
+                    table_name="customers",
+                    schema={"id": "TEXT", "email": "TEXT", "name": "TEXT", "created": "INTEGER"},
+                )),
+            ).run()
+
+        rows = fetch_rows(db_path, "customers")
+        assert len(rows) == 2
+        assert ("cus_1", "alice@example.com", "Alice", 1700000000) in rows
+
+    def test_stripe_with_select_columns(self, tmp_path):
+        from unittest.mock import patch
+        from steps.select_columns import SelectColumns
+        customers = [
+            {"id": "cus_1", "email": "alice@example.com", "name": "Alice", "created": 1700000000},
+        ]
+        db_path = str(tmp_path / "customers.db")
+
+        with patch("sources.stripe.stripe_source.stripe.StripeClient") as mock_cls:
+            mock_cls.return_value = self._make_mock_client(customers)
+            Pipeline(
+                source=StripeSource(StripeSourceConfig(api_key="sk_test_fake", resource="Customer")),
+                steps=[SelectColumns(["id", "email"])],
+                sink=SQLiteSink(SQLiteSinkConfig(
+                    db_path=db_path,
+                    table_name="customers",
+                    schema={"id": "TEXT", "email": "TEXT"},
+                )),
+            ).run()
+
+        rows = fetch_rows(db_path, "customers")
+        assert rows == [("cus_1", "alice@example.com")]
+
+    def test_stripe_empty_resource_produces_no_rows(self, tmp_path):
+        from unittest.mock import patch
+        db_path = str(tmp_path / "customers.db")
+
+        with patch("sources.stripe.stripe_source.stripe.StripeClient") as mock_cls:
+            mock_cls.return_value = self._make_mock_client([])
+            Pipeline(
+                source=StripeSource(StripeSourceConfig(api_key="sk_test_fake", resource="Customer")),
+                steps=[],
+                sink=SQLiteSink(SQLiteSinkConfig(
+                    db_path=db_path,
+                    table_name="customers",
+                    schema={"id": "TEXT"},
+                )),
+            ).run()
+
+        assert fetch_rows(db_path, "customers") == []

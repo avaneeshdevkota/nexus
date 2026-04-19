@@ -2,8 +2,9 @@ CLAUDE.md
 
 .venv/
 __pycache__/
-.coverage
 .pytest_cache/
+.coverage
+.env
 
 *.db
 *.csv
