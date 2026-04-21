@@ -2,13 +2,13 @@ import json
 import os
 import sqlite3
 
-from pipelines.pipeline import Pipeline
-from pipelines.stateful_pipeline import StatefulPipeline
-from sources.stripe.stripe_config import StripeSourceConfig
-from sources.stripe.stripe_source import StripeSource
-from steps.select_columns import SelectColumns
-from sinks.sqlite.sqlite_config import SQLiteSinkConfig
-from sinks.sqlite.sqlite_sink import SQLiteSink
+from nexus.pipelines.pipeline import Pipeline
+from nexus.pipelines.stateful_pipeline import StatefulPipeline
+from nexus.sources.stripe.stripe_config import StripeSourceConfig
+from nexus.sources.stripe.stripe_source import StripeSource
+from nexus.steps.select_columns import SelectColumns
+from nexus.sinks.sqlite.sqlite_config import SQLiteSinkConfig
+from nexus.sinks.sqlite.sqlite_sink import SQLiteSink
 
 STATE_FILE = "stripe_incremental_state.json"
 STATE_KEY = "stripe_customers_since"

@@ -1,10 +1,10 @@
 import os
-from pipelines.pipeline import Pipeline
-from sources.stripe.stripe_search_config import StripeSearchSourceConfig
-from sources.stripe.stripe_search_source import StripeSearchSource
-from steps.select_columns import SelectColumns
-from sinks.sqlite.sqlite_config import SQLiteSinkConfig
-from sinks.sqlite.sqlite_sink import SQLiteSink
+from nexus.pipelines.pipeline import Pipeline
+from nexus.sources.stripe.stripe_search_config import StripeSearchSourceConfig
+from nexus.sources.stripe.stripe_search_source import StripeSearchSource
+from nexus.steps.select_columns import SelectColumns
+from nexus.sinks.sqlite.sqlite_config import SQLiteSinkConfig
+from nexus.sinks.sqlite.sqlite_sink import SQLiteSink
 
 source = StripeSearchSource(StripeSearchSourceConfig(
     api_key = os.environ["STRIPE_API_KEY"],

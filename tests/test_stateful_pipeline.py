@@ -2,11 +2,11 @@ import pytest
 from collections.abc import Iterator
 from unittest.mock import MagicMock, call
 
-from artifact import Artifact
-from pipelines.pipeline import Pipeline
-from pipelines.stateful_pipeline import StatefulPipeline
-from sources.base import Source
-from sinks.base import Sink
+from nexus.artifact import Artifact
+from nexus.pipelines.pipeline import Pipeline
+from nexus.pipelines.stateful_pipeline import StatefulPipeline
+from nexus.sources.base import Source
+from nexus.sinks.base import Sink
 
 
 class ListSource(Source):

@@ -1,9 +1,9 @@
-from pipelines.pipeline import Pipeline
-from sources.s3.s3_config import S3SourceConfig
-from sources.s3.s3_source import S3Source
-from steps.bytes_to_csv import BytesToCSV
-from sinks.sqlite.sqlite_config import SQLiteSinkConfig
-from sinks.sqlite.sqlite_sink import SQLiteSink
+from nexus.pipelines.pipeline import Pipeline
+from nexus.sources.s3.s3_config import S3SourceConfig
+from nexus.sources.s3.s3_source import S3Source
+from nexus.steps.bytes_to_csv import BytesToCSV
+from nexus.sinks.sqlite.sqlite_config import SQLiteSinkConfig
+from nexus.sinks.sqlite.sqlite_sink import SQLiteSink
 
 source = S3Source(S3SourceConfig(
     bucket = "noaa-ghcn-pds",

@@ -1,7 +1,7 @@
 import pytest
-from artifact import Artifact
-from sources.file.glob_config import GlobSourceConfig
-from sources.file.glob_source import GlobSource
+from nexus.artifact import Artifact
+from nexus.sources.file.glob_config import GlobSourceConfig
+from nexus.sources.file.glob_source import GlobSource
 
 class TestGlobSourceConfig:
 
@@ -77,10 +77,10 @@ class TestGlobSourceEndToEnd:
 
     def test_multiple_csv_files_to_sqlite(self, tmp_path):
         import sqlite3
-        from pipelines.pipeline import Pipeline
-        from steps.bytes_to_csv import BytesToCSV
-        from sinks.sqlite.sqlite_config import SQLiteSinkConfig
-        from sinks.sqlite.sqlite_sink import SQLiteSink
+        from nexus.pipelines.pipeline import Pipeline
+        from nexus.steps.bytes_to_csv import BytesToCSV
+        from nexus.sinks.sqlite.sqlite_config import SQLiteSinkConfig
+        from nexus.sinks.sqlite.sqlite_sink import SQLiteSink
 
         (tmp_path / "a.csv").write_bytes(b"name,age\nAlice,30\n")
         (tmp_path / "b.csv").write_bytes(b"name,age\nBob,25\n")

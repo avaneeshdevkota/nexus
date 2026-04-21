@@ -2,9 +2,9 @@ import pytest
 import boto3
 from moto import mock_aws
 
-from artifact import Artifact
-from sources.s3.s3_glob_config import S3GlobSourceConfig
-from sources.s3.s3_glob_source import S3GlobSource
+from nexus.artifact import Artifact
+from nexus.sources.s3.s3_glob_config import S3GlobSourceConfig
+from nexus.sources.s3.s3_glob_source import S3GlobSource
 
 AWS_ACCESS_KEY_ID = "testing"
 AWS_SECRET_ACCESS_KEY = "testing"

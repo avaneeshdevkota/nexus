@@ -1,9 +1,11 @@
 [project]
-name = "nexus"
+name = "nexus-core"
 version = "0.1.0"
 description = "A Python library for code-first data ingestion, transformation, and loading"
 readme = "README.md"
 requires-python = ">=3.12"
+license = { file = "LICENSE" }
+authors = [{ name = "Avaneesh Devkota" }]
 dependencies = [
     "boto3>=1.42.91",
     "gspread>=6.2.1",
@@ -15,11 +17,19 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "hatchling>=1.29.0",
     "moto>=5.1.22",
     "pytest>=9.0.3",
     "pytest-cov>=7.1.0",
     "respx>=0.23.1",
 ]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["nexus"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

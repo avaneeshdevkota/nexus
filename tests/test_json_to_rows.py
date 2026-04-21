@@ -1,7 +1,7 @@
 import json
 import pytest
-from artifact import Artifact
-from steps.json_to_rows import JSONToRows
+from nexus.artifact import Artifact
+from nexus.steps.json_to_rows import JSONToRows
 
 
 def make_artifact(content) -> Artifact:

@@ -1,9 +1,9 @@
 import pytest
 from collections.abc import Iterator
-from artifact import Artifact
-from sources.base import Source
-from steps.base import Step
-from sinks.base import Sink
+from nexus.artifact import Artifact
+from nexus.sources.base import Source
+from nexus.steps.base import Step
+from nexus.sinks.base import Sink
 
 class TestSourceABC:
 

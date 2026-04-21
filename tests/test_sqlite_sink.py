@@ -1,8 +1,8 @@
 import sqlite3
 import pytest
-from artifact import Artifact
-from sinks.sqlite.sqlite_config import SQLiteSinkConfig
-from sinks.sqlite.sqlite_sink import SQLiteSink
+from nexus.artifact import Artifact
+from nexus.sinks.sqlite.sqlite_config import SQLiteSinkConfig
+from nexus.sinks.sqlite.sqlite_sink import SQLiteSink
 
 SCHEMA = {"name": "TEXT", "age": "TEXT"}
 

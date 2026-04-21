@@ -1,9 +1,9 @@
 import pytest
 from unittest.mock import MagicMock, patch
 
-from artifact import Artifact
-from sources.stripe.stripe_config import StripeSourceConfig
-from sources.stripe.stripe_source import StripeSource
+from nexus.artifact import Artifact
+from nexus.sources.stripe.stripe_config import StripeSourceConfig
+from nexus.sources.stripe.stripe_source import StripeSource
 
 API_KEY = "sk_test_fake"
 
@@ -39,7 +39,7 @@ def make_mock_client(objects: list[dict], resource_attr: str = "customers") -> M
     return client
 
 
-@patch("sources.stripe.stripe_source.stripe.StripeClient")
+@patch("nexus.sources.stripe.stripe_source.stripe.StripeClient")
 class TestStripeSourceProduces:
 
     def test_yields_one_artifact(self, mock_client_cls):
@@ -113,7 +113,7 @@ class TestStripeSourceProduces:
         assert artifact.metadata["resource"] == "Charge"
 
 
-@patch("sources.stripe.stripe_source.stripe.StripeClient")
+@patch("nexus.sources.stripe.stripe_source.stripe.StripeClient")
 class TestStripeSourceErrors:
 
     def test_authentication_error_propagates(self, mock_client_cls):

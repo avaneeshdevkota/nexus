@@ -1,9 +1,9 @@
 import pytest
 from unittest.mock import MagicMock, patch
 
-from artifact import Artifact
-from sources.stripe.stripe_search_config import StripeSearchSourceConfig
-from sources.stripe.stripe_search_source import StripeSearchSource
+from nexus.artifact import Artifact
+from nexus.sources.stripe.stripe_search_config import StripeSearchSourceConfig
+from nexus.sources.stripe.stripe_search_source import StripeSearchSource
 
 API_KEY = "sk_test_fake"
 QUERY = 'email:"alice@example.com"'
@@ -47,7 +47,7 @@ def make_mock_client(objects: list[dict], resource_attr: str = "customers") -> M
     return client
 
 
-@patch("sources.stripe.stripe_search_source.stripe.StripeClient")
+@patch("nexus.sources.stripe.stripe_search_source.stripe.StripeClient")
 class TestStripeSearchSourceProduces:
 
     def test_yields_one_artifact(self, mock_client_cls):
@@ -155,7 +155,7 @@ class TestStripeSearchSourceProduces:
         assert call_args["query"] == 'email:"foo@bar.com"'
 
 
-@patch("sources.stripe.stripe_search_source.stripe.StripeClient")
+@patch("nexus.sources.stripe.stripe_search_source.stripe.StripeClient")
 class TestStripeSearchSourceErrors:
 
     def test_authentication_error_propagates(self, mock_client_cls):

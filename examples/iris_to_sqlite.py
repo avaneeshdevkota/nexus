@@ -1,9 +1,9 @@
-from pipelines.pipeline import Pipeline
-from sources.http.http_config import HTTPSourceConfig
-from sources.http.http_source import HTTPSource
-from steps.bytes_to_csv import BytesToCSV
-from sinks.sqlite.sqlite_config import SQLiteSinkConfig
-from sinks.sqlite.sqlite_sink import SQLiteSink
+from nexus.pipelines.pipeline import Pipeline
+from nexus.sources.http.http_config import HTTPSourceConfig
+from nexus.sources.http.http_source import HTTPSource
+from nexus.steps.bytes_to_csv import BytesToCSV
+from nexus.sinks.sqlite.sqlite_config import SQLiteSinkConfig
+from nexus.sinks.sqlite.sqlite_sink import SQLiteSink
 
 source = HTTPSource(
     HTTPSourceConfig(

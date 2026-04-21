@@ -3,9 +3,9 @@ import respx
 import httpx
 from httpx import Response
 
-from sources.http.http_config import HTTPSourceConfig
-from sources.http.http_source import HTTPSource
-from artifact import Artifact
+from nexus.sources.http.http_config import HTTPSourceConfig
+from nexus.sources.http.http_source import HTTPSource
+from nexus.artifact import Artifact
 
 CSV_BYTES = b"name,age\nAlice,30\nBob,25\n"
 TEST_URL = "https://example.com/data.csv"
@@ -141,7 +141,7 @@ class TestHTTPSourceConfigHeadersAndParams:
 
         respx.get(TEST_URL).mock(side_effect=mock_handler)
 
-        from sources.http.http_config import PaginationConfig
+        from nexus.sources.http.http_config import PaginationConfig
         list(HTTPSource(HTTPSourceConfig(
             url=TEST_URL,
             params={"format": "json"},
@@ -164,7 +164,7 @@ class TestHTTPSourceConfigHeadersAndParams:
 
         respx.get(TEST_URL).mock(side_effect=mock_handler)
 
-        from sources.http.http_config import PaginationConfig
+        from nexus.sources.http.http_config import PaginationConfig
         list(HTTPSource(HTTPSourceConfig(
             url=TEST_URL,
             params={"page": "0"},
@@ -179,7 +179,7 @@ class TestHTTPSourceConfigHeadersAndParams:
 class TestHTTPSourceConfigPagination:
 
     def test_stores_pagination_config(self):
-        from sources.http.http_config import PaginationConfig
+        from nexus.sources.http.http_config import PaginationConfig
         pagination = PaginationConfig(
             get_params=lambda r: {},
             has_more=lambda r: False,
@@ -195,7 +195,7 @@ class TestHTTPSourcePagination:
 
     @respx.mock
     def test_yields_one_artifact_when_has_more_returns_false(self):
-        from sources.http.http_config import PaginationConfig
+        from nexus.sources.http.http_config import PaginationConfig
         respx.get(TEST_URL).mock(return_value=Response(200, content=b"page1"))
         source = HTTPSource(HTTPSourceConfig(
             url=TEST_URL,
@@ -210,7 +210,7 @@ class TestHTTPSourcePagination:
 
     @respx.mock
     def test_yields_multiple_artifacts_across_pages(self):
-        from sources.http.http_config import PaginationConfig
+        from nexus.sources.http.http_config import PaginationConfig
         pages = [b"page1", b"page2", b"page3"]
         call_count = 0
 
@@ -241,7 +241,7 @@ class TestHTTPSourcePagination:
 
     @respx.mock
     def test_get_params_receives_none_on_first_call(self):
-        from sources.http.http_config import PaginationConfig
+        from nexus.sources.http.http_config import PaginationConfig
         received = []
 
         def get_params(response):
@@ -261,7 +261,7 @@ class TestHTTPSourcePagination:
 
     @respx.mock
     def test_get_params_receives_previous_response_on_subsequent_calls(self):
-        from sources.http.http_config import PaginationConfig
+        from nexus.sources.http.http_config import PaginationConfig
         pages = [b"page1", b"page2"]
         call_count = 0
         received_responses = []
@@ -297,7 +297,7 @@ class TestHTTPSourcePagination:
 
     @respx.mock
     def test_get_params_are_sent_with_request(self):
-        from sources.http.http_config import PaginationConfig
+        from nexus.sources.http.http_config import PaginationConfig
         sent_params = []
 
         def mock_handler(request):
@@ -318,7 +318,7 @@ class TestHTTPSourcePagination:
 
     @respx.mock
     def test_raises_on_error_during_pagination(self):
-        from sources.http.http_config import PaginationConfig
+        from nexus.sources.http.http_config import PaginationConfig
         call_count = 0
 
         def mock_handler(request):
@@ -339,7 +339,7 @@ class TestHTTPSourcePagination:
 
     @respx.mock
     def test_is_empty_skips_artifact(self):
-        from sources.http.http_config import PaginationConfig
+        from nexus.sources.http.http_config import PaginationConfig
         pages = [b"data", b""]
         call_count = 0
 
@@ -371,7 +371,7 @@ class TestHTTPSourcePagination:
 
     @respx.mock
     def test_is_empty_none_yields_all_artifacts(self):
-        from sources.http.http_config import PaginationConfig
+        from nexus.sources.http.http_config import PaginationConfig
         pages = [b"data", b""]
         call_count = 0
 
@@ -402,7 +402,7 @@ class TestHTTPSourcePagination:
     @respx.mock
     def test_is_empty_works_with_json_empty_array(self):
         import json
-        from sources.http.http_config import PaginationConfig
+        from nexus.sources.http.http_config import PaginationConfig
         pages = [b'[{"id":1}]', b"[]"]
         call_count = 0
 
@@ -450,7 +450,7 @@ class TestHTTPSourceIntegration:
 
     def test_jsonplaceholder_offset_pagination(self):
         import json
-        from sources.http.http_config import PaginationConfig
+        from nexus.sources.http.http_config import PaginationConfig
 
         page = 0
 
@@ -481,7 +481,7 @@ class TestHTTPSourceIntegration:
 
     def test_github_link_header_pagination(self):
         import json
-        from sources.http.http_config import PaginationConfig
+        from nexus.sources.http.http_config import PaginationConfig
 
         page = 0
         max_pages = 3

@@ -1,7 +1,7 @@
 import pytest
-from artifact import Artifact
-from sources.file.file_config import FileSourceConfig
-from sources.file.file_source import FileSource
+from nexus.artifact import Artifact
+from nexus.sources.file.file_config import FileSourceConfig
+from nexus.sources.file.file_source import FileSource
 
 
 class TestFileSourceConfig:
@@ -66,10 +66,10 @@ class TestFileSourceEndToEnd:
 
     def test_csv_file_to_sqlite(self, tmp_path):
         import sqlite3
-        from pipelines.pipeline import Pipeline
-        from steps.bytes_to_csv import BytesToCSV
-        from sinks.sqlite.sqlite_config import SQLiteSinkConfig
-        from sinks.sqlite.sqlite_sink import SQLiteSink
+        from nexus.pipelines.pipeline import Pipeline
+        from nexus.steps.bytes_to_csv import BytesToCSV
+        from nexus.sinks.sqlite.sqlite_config import SQLiteSinkConfig
+        from nexus.sinks.sqlite.sqlite_sink import SQLiteSink
 
         csv_file = tmp_path / "people.csv"
         csv_file.write_bytes(b"name,age\nAlice,30\nBob,25\n")

@@ -1,5 +1,5 @@
-from artifact import Artifact
-from steps.rename_columns import RenameColumns
+from nexus.artifact import Artifact
+from nexus.steps.rename_columns import RenameColumns
 
 
 def make_artifact(rows: list[dict]) -> Artifact:

@@ -3,9 +3,9 @@ import respx
 from httpx import Response
 from unittest.mock import MagicMock, patch
 
-from artifact import Artifact
-from sources.google_sheets.google_sheets_config import GoogleSheetsSourceConfig
-from sources.google_sheets.google_sheets_source import GoogleSheetsSource
+from nexus.artifact import Artifact
+from nexus.sources.google_sheets.google_sheets_config import GoogleSheetsSourceConfig
+from nexus.sources.google_sheets.google_sheets_source import GoogleSheetsSource
 
 SPREADSHEET_ID = "abc123"
 CREDENTIALS_PATH = "service_account.json"
@@ -36,7 +36,7 @@ def make_mock_gspread_client(rows: list[dict], worksheet_title: str = "Sheet1") 
     return client
 
 
-@patch("sources.google_sheets.google_sheets_source.gspread.service_account")
+@patch("nexus.sources.google_sheets.google_sheets_source.gspread.service_account")
 class TestGoogleSheetsSourceAuthenticatedFetch:
 
     def test_yields_one_artifact(self, mock_sa):
@@ -152,7 +152,7 @@ class TestGoogleSheetsSourceUnauthenticatedFetch:
             list(GoogleSheetsSource(make_config()).produce())
 
 
-@patch("sources.google_sheets.google_sheets_source.gspread.service_account")
+@patch("nexus.sources.google_sheets.google_sheets_source.gspread.service_account")
 class TestGoogleSheetsSourceErrors:
 
     def test_spreadsheet_not_found_raises(self, mock_sa):

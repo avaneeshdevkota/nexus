@@ -1,6 +1,6 @@
 import pytest
-from artifact import Artifact
-from steps.bytes_to_csv import BytesToCSV
+from nexus.artifact import Artifact
+from nexus.steps.bytes_to_csv import BytesToCSV
 
 def make_artifact(content: bytes, metadata: dict | None = None) -> Artifact:
     return Artifact(content=content, metadata=metadata or {})

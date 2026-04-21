@@ -1,5 +1,5 @@
-from artifact import Artifact
-from steps.add_column import AddColumn
+from nexus.artifact import Artifact
+from nexus.steps.add_column import AddColumn
 
 
 def make_artifact(rows: list[dict]) -> Artifact:

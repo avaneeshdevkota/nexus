@@ -2,9 +2,9 @@ import csv
 import json
 import pytest
 
-from artifact import Artifact
-from sinks.file.file_config import FileSinkConfig
-from sinks.file.file_sink import FileSink
+from nexus.artifact import Artifact
+from nexus.sinks.file.file_config import FileSinkConfig
+from nexus.sinks.file.file_sink import FileSink
 
 
 def make_artifact(rows: list[dict]) -> Artifact:

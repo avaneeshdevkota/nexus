@@ -1,6 +1,6 @@
 import pytest
-from artifact import Artifact
-from steps.cast_types import CastTypes
+from nexus.artifact import Artifact
+from nexus.steps.cast_types import CastTypes
 
 
 def make_artifact(rows: list[dict]) -> Artifact:

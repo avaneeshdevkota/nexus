@@ -1,6 +1,6 @@
 import pytest
-from artifact import Artifact
-from steps.filter_rows import FilterRows
+from nexus.artifact import Artifact
+from nexus.steps.filter_rows import FilterRows
 
 
 def make_artifact(rows: list[dict]) -> Artifact:

@@ -1,10 +1,10 @@
-from pipelines.pipeline import Pipeline
-from sources.file.file_config import FileSourceConfig
-from sources.file.file_source import FileSource
-from steps.bytes_to_csv import BytesToCSV
-from steps.cast_types import CastTypes
-from sinks.sqlite.sqlite_config import SQLiteSinkConfig
-from sinks.sqlite.sqlite_sink import SQLiteSink
+from nexus.pipelines.pipeline import Pipeline
+from nexus.sources.file.file_config import FileSourceConfig
+from nexus.sources.file.file_source import FileSource
+from nexus.steps.bytes_to_csv import BytesToCSV
+from nexus.steps.cast_types import CastTypes
+from nexus.sinks.sqlite.sqlite_config import SQLiteSinkConfig
+from nexus.sinks.sqlite.sqlite_sink import SQLiteSink
 
 source = FileSource(FileSourceConfig(
     file_path="examples/data/people.csv",

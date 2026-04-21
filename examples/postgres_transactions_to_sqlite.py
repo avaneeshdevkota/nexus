@@ -1,13 +1,13 @@
 import os
 from decimal import Decimal
 
-from pipelines.pipeline import Pipeline
-from sources.postgres.postgres_config import PostgresSourceConfig
-from sources.postgres.postgres_source import PostgresSource
-from steps.select_columns import SelectColumns
-from steps.cast_types import CastTypes
-from sinks.sqlite.sqlite_config import SQLiteSinkConfig
-from sinks.sqlite.sqlite_sink import SQLiteSink
+from nexus.pipelines.pipeline import Pipeline
+from nexus.sources.postgres.postgres_config import PostgresSourceConfig
+from nexus.sources.postgres.postgres_source import PostgresSource
+from nexus.steps.select_columns import SelectColumns
+from nexus.steps.cast_types import CastTypes
+from nexus.sinks.sqlite.sqlite_config import SQLiteSinkConfig
+from nexus.sinks.sqlite.sqlite_sink import SQLiteSink
 
 Pipeline(
     source = PostgresSource(PostgresSourceConfig(

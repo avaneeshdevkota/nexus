@@ -1,5 +1,5 @@
 import pytest
-from artifact import Artifact
+from nexus.artifact import Artifact
 
 class TestArtifactConstruction:
 

@@ -7,25 +7,25 @@ import respx
 from httpx import Response
 from moto import mock_aws
 
-from pipelines.pipeline import Pipeline
-from sources.http.http_config import HTTPSourceConfig
-from sources.http.http_source import HTTPSource
-from sources.file.file_config import FileSourceConfig
-from sources.file.file_source import FileSource
-from sources.s3.s3_config import S3SourceConfig
-from sources.s3.s3_source import S3Source
-from sources.s3.s3_glob_config import S3GlobSourceConfig
-from sources.s3.s3_glob_source import S3GlobSource
-from sources.stripe.stripe_config import StripeSourceConfig
-from sources.stripe.stripe_source import StripeSource
-from steps.bytes_to_csv import BytesToCSV
-from steps.bytes_to_json import BytesToJSON
-from steps.json_to_rows import JSONToRows
-from steps.cast_types import CastTypes
-from sinks.sqlite.sqlite_config import SQLiteSinkConfig
-from sinks.sqlite.sqlite_sink import SQLiteSink
-from sinks.file.file_config import FileSinkConfig
-from sinks.file.file_sink import FileSink
+from nexus.pipelines.pipeline import Pipeline
+from nexus.sources.http.http_config import HTTPSourceConfig
+from nexus.sources.http.http_source import HTTPSource
+from nexus.sources.file.file_config import FileSourceConfig
+from nexus.sources.file.file_source import FileSource
+from nexus.sources.s3.s3_config import S3SourceConfig
+from nexus.sources.s3.s3_source import S3Source
+from nexus.sources.s3.s3_glob_config import S3GlobSourceConfig
+from nexus.sources.s3.s3_glob_source import S3GlobSource
+from nexus.sources.stripe.stripe_config import StripeSourceConfig
+from nexus.sources.stripe.stripe_source import StripeSource
+from nexus.steps.bytes_to_csv import BytesToCSV
+from nexus.steps.bytes_to_json import BytesToJSON
+from nexus.steps.json_to_rows import JSONToRows
+from nexus.steps.cast_types import CastTypes
+from nexus.sinks.sqlite.sqlite_config import SQLiteSinkConfig
+from nexus.sinks.sqlite.sqlite_sink import SQLiteSink
+from nexus.sinks.file.file_config import FileSinkConfig
+from nexus.sinks.file.file_sink import FileSink
 
 CSV_BYTES = b"name,age\nAlice,30\nBob,25\nCarol,35\n"
 AWS_CREDS = {"aws_access_key_id": "testing", "aws_secret_access_key": "testing", "region_name": "us-east-1"}
@@ -162,8 +162,8 @@ class TestFileSourcePipeline:
 class TestGlobSourcePipeline:
 
     def test_multiple_csv_files_to_sqlite(self, tmp_path):
-        from sources.file.glob_config import GlobSourceConfig
-        from sources.file.glob_source import GlobSource
+        from nexus.sources.file.glob_config import GlobSourceConfig
+        from nexus.sources.file.glob_source import GlobSource
 
         (tmp_path / "a.csv").write_bytes(b"name,age\nAlice,30\nBob,25\n")
         (tmp_path / "b.csv").write_bytes(b"name,age\nCarol,35\nDave,28\n")
@@ -187,8 +187,8 @@ class TestGlobSourcePipeline:
         assert ("Dave", "28") in rows
 
     def test_recursive_glob_csv_to_sqlite(self, tmp_path):
-        from sources.file.glob_config import GlobSourceConfig
-        from sources.file.glob_source import GlobSource
+        from nexus.sources.file.glob_config import GlobSourceConfig
+        from nexus.sources.file.glob_source import GlobSource
 
         subdir = tmp_path / "sub"
         subdir.mkdir()
@@ -212,8 +212,8 @@ class TestGlobSourcePipeline:
         assert ("Bob", "25") in rows
 
     def test_empty_directory_produces_no_rows(self, tmp_path):
-        from sources.file.glob_config import GlobSourceConfig
-        from sources.file.glob_source import GlobSource
+        from nexus.sources.file.glob_config import GlobSourceConfig
+        from nexus.sources.file.glob_source import GlobSource
 
         db_path = str(tmp_path / "empty.db")
 
@@ -554,7 +554,7 @@ class TestStripeSourcePipeline:
         ]
         db_path = str(tmp_path / "customers.db")
 
-        with patch("sources.stripe.stripe_source.stripe.StripeClient") as mock_cls:
+        with patch("nexus.sources.stripe.stripe_source.stripe.StripeClient") as mock_cls:
             mock_cls.return_value = self._make_mock_client(customers)
             Pipeline(
                 source=StripeSource(StripeSourceConfig(api_key="sk_test_fake", resource="Customer")),
@@ -572,13 +572,13 @@ class TestStripeSourcePipeline:
 
     def test_stripe_with_select_columns(self, tmp_path):
         from unittest.mock import patch
-        from steps.select_columns import SelectColumns
+        from nexus.steps.select_columns import SelectColumns
         customers = [
             {"id": "cus_1", "email": "alice@example.com", "name": "Alice", "created": 1700000000},
         ]
         db_path = str(tmp_path / "customers.db")
 
-        with patch("sources.stripe.stripe_source.stripe.StripeClient") as mock_cls:
+        with patch("nexus.sources.stripe.stripe_source.stripe.StripeClient") as mock_cls:
             mock_cls.return_value = self._make_mock_client(customers)
             Pipeline(
                 source=StripeSource(StripeSourceConfig(api_key="sk_test_fake", resource="Customer")),
@@ -597,7 +597,7 @@ class TestStripeSourcePipeline:
         from unittest.mock import patch
         db_path = str(tmp_path / "customers.db")
 
-        with patch("sources.stripe.stripe_source.stripe.StripeClient") as mock_cls:
+        with patch("nexus.sources.stripe.stripe_source.stripe.StripeClient") as mock_cls:
             mock_cls.return_value = self._make_mock_client([])
             Pipeline(
                 source=StripeSource(StripeSourceConfig(api_key="sk_test_fake", resource="Customer")),

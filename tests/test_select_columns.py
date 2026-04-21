@@ -1,6 +1,6 @@
 import pytest
-from artifact import Artifact
-from steps.select_columns import SelectColumns
+from nexus.artifact import Artifact
+from nexus.steps.select_columns import SelectColumns
 
 
 def make_artifact(rows: list[dict]) -> Artifact:
