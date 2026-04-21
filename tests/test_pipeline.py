@@ -4,6 +4,7 @@ from nexus.artifact import Artifact
 from nexus.sources.base import Source
 from nexus.steps.base import Step
 from nexus.sinks.base import Sink
+from nexus.observability import RunResult
 from nexus.pipelines.pipeline import Pipeline
 
 class ListSource(Source):
@@ -144,10 +145,54 @@ class TestPipelineRun:
         assert captured_from_source[0].content == "original"
         assert sink.received[0].content == "original!"
 
-    def test_run_returns_none(self):
+    def test_run_returns_run_result(self):
         sink = CaptureSink()
         result = Pipeline(source=ListSource([]), steps=[], sink=sink).run()
-        assert result is None
+        assert isinstance(result, RunResult)
+
+    def test_run_result_counts_artifacts(self):
+        sink = CaptureSink()
+        result = Pipeline(source=ListSource(["a", "b", "c"]), steps=[], sink=sink).run()
+        assert result.artifacts_processed == 3
+
+    def test_run_result_has_run_id(self):
+        sink = CaptureSink()
+        result = Pipeline(source=ListSource([]), steps=[], sink=sink).run()
+        assert isinstance(result.run_id, str)
+        assert len(result.run_id) == 8
+
+    def test_run_result_step_timings_keyed_by_indexed_name(self):
+        sink = CaptureSink()
+        result = Pipeline(
+            source=ListSource(["x"]),
+            steps=[AppendStep("!"), AppendStep("?")],
+            sink=sink,
+        ).run()
+        assert "AppendStep[0]" in result.step_timings
+        assert "AppendStep[1]" in result.step_timings
+
+    def test_run_result_step_timings_one_entry_per_artifact(self):
+        sink = CaptureSink()
+        result = Pipeline(
+            source=ListSource(["a", "b", "c"]),
+            steps=[AppendStep("!")],
+            sink=sink,
+        ).run()
+        assert len(result.step_timings["AppendStep[0]"]) == 3
+
+    def test_run_result_total_duration_is_positive(self):
+        sink = CaptureSink()
+        result = Pipeline(source=ListSource(["x"]), steps=[], sink=sink).run()
+        assert result.total_duration_ms >= 0
+
+    def test_run_reraises_step_exception(self):
+        class BombStep(Step):
+            def transform(self, artifact: Artifact) -> Artifact:
+                raise ValueError("boom")
+
+        sink = CaptureSink()
+        with pytest.raises(ValueError, match="boom"):
+            Pipeline(source=ListSource(["x"]), steps=[BombStep()], sink=sink).run()
 
     def test_sink_receives_artifacts_in_source_order(self):
         sink = CaptureSink()

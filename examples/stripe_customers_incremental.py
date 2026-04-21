@@ -2,6 +2,7 @@ import json
 import os
 import sqlite3
 
+from nexus.observability import configure_logging
 from nexus.pipelines.pipeline import Pipeline
 from nexus.pipelines.stateful_pipeline import StatefulPipeline
 from nexus.sources.stripe.stripe_config import StripeSourceConfig
@@ -9,6 +10,8 @@ from nexus.sources.stripe.stripe_source import StripeSource
 from nexus.steps.select_columns import SelectColumns
 from nexus.sinks.sqlite.sqlite_config import SQLiteSinkConfig
 from nexus.sinks.sqlite.sqlite_sink import SQLiteSink
+
+configure_logging()
 
 STATE_FILE = "stripe_incremental_state.json"
 STATE_KEY = "stripe_customers_since"
