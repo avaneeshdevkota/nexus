@@ -1,3 +1,4 @@
+from nexus.observability import configure_logging
 from nexus.pipelines.pipeline import Pipeline
 from nexus.sources.http.http_config import HTTPSourceConfig, PaginationConfig
 from nexus.sources.http.http_source import HTTPSource
@@ -5,6 +6,8 @@ from nexus.steps.bytes_to_json import BytesToJSON
 from nexus.steps.json_to_rows import JSONToRows
 from nexus.sinks.sqlite.sqlite_config import SQLiteSinkConfig
 from nexus.sinks.sqlite.sqlite_sink import SQLiteSink
+
+configure_logging()
 
 page = 0
 max_pages = 3
